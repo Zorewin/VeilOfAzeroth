@@ -1,0 +1,69 @@
+<img src="VeilOfAzeroth.png" width="116" height="116" align="right" alt="Golden leaf on a swirl of turquoise wind">
+
+# Veil of Azeroth
+
+[Download the latest release](https://github.com/Zorewin/VeilOfAzeroth/releases/latest) ? [Getting started](#getting-started) ? [Changelog](CHANGELOG.md)
+
+**Environmental particles for WoW Forever.** Watch fireflies light up the pines in Mount Hyjal, feel the wind pick up over Tanaris and see frost grow and thaw in Winterspring.
+
+## A note from Zorewin
+
+I’m Zorewin, a senior web developer and the author of RuneGrip. I like my addons to do one thing well. For Veil, that one thing is making the air around you feel like it belongs to the place you’re in.
+
+I know some people are wary of AI. I use it because it lets me try out an idea, take it into the game and come back with something very specific to change. AI helped me write and test the code and create the artwork. I made the decisions about how it should feel by playing.
+
+Winterspring is a good example. I wanted to feel the cold, but after a while I felt like I was looking through a frosted window. So I went back to the drawing board. Now a patch of ice can creep in from one side, branch out and thaw away. Sometimes the whole screen stays clear for a while.
+
+## Why I made Veil
+
+I love the idea behind Atmosphere. I’m also very sensitive to repeating patterns. Once I recognised the same shape in a patch of frost or a passing cloud, I’d find myself watching for it to come around again. That part of the experience didn’t work for me, so I decided to build my own take on it.
+
+Veil still uses small pieces of artwork. What changes is how they move together. Each particle gets its own path, size and lifetime. A gust can lift several fronds at once, then die down while the last one tumbles back towards the ground. That little bit of unpredictability is what I was after.
+
+## What you’ll see
+
+- **A change of scenery within a zone.** In Un’Goro, steam rises through falling leaves near the springs. On Fire Plume Ridge, embers rise through the canopy. In Hyjal, the living forest gives way to bare twigs and faint spirit trails at Mourning’s Rest.
+- **Changes with time and weather.** Fireflies leave little sparks after dark. When the game reports heavier rain, snow or sandstorms, Veil picks up the pace.
+- **A sense of movement.** Running, riding and turning change the drift. Fly over snowy country and you’ll still see snow on the way through.
+- **Little moments along the way.** Bubbles rise underwater. Water runs off when you surface. Campfire warmth and sleeping bags have their own effects when the game reports them.
+- **Caves and dungeons.** Watch for loose rock, drifting spores, old timber and traces of magic. Dungeons are on by default. Raids are off.
+
+## Getting started
+
+1. Install **Veil of Azeroth** for **WoW Forever** and start the game. It works on its own. If you also run Atmosphere, you may see both addons’ effects at once.
+2. Click the **golden leaf** on the minimap or type `/veil` out of combat. Drag the button around the rim to move it. Click **Minimap on** beside Defaults to hide it. Type `/veil minimap on` to bring it back.
+3. Right-click the leaf for the **Dashboard**. Try an effect in the preview, play it full-screen or untick it to turn it off.
+4. Start with **Wild** or try **Natural** or **Whisper** for a quieter mix. The particle limit starts at **Normal**. Choose **Light** or **Heavy** independently of the preset. The **Zones** tab lets you fine-tune individual places.
+
+Try `/veil test hyjalnight` for a forest at night, `/veil test dun snow 80` for a snowstorm or `/veil stop` to end a preview. Use `/veil off` and `/veil on` to switch the effects off and on.
+
+Veil draws click-through effects over the game. It leaves the game’s own weather, lighting and sounds alone. It can’t see individual trees or walls, so the occasional particle can pass in front of scenery.
+
+**This release is for WoW Forever only.** If something feels out of place, please include the zone, subzone and what `/veil status` reports when you [open an issue](https://github.com/Zorewin/VeilOfAzeroth/issues).
+
+## Manual installation
+
+Download **VeilOfAzeroth-1.11.2.zip** from [Releases](https://github.com/Zorewin/VeilOfAzeroth/releases). Exit the game and extract the ZIP into the Forever client's `Interface/AddOns` directory. Check for `Interface/AddOns/VeilOfAzeroth/VeilOfAzeroth.toc`. If you have been testing an earlier build, restart the game once to load the new artwork.
+
+## A few places to try
+
+| Command | What to look for |
+| --- | --- |
+| `/veil test hyjalnight` | Fireflies leave short trails between the trees. |
+| `/veil test mourning` | The forest gives way to bare twigs and faint spirits. |
+| `/veil test plume` | Jungle leaves carry on drifting while embers rise. |
+| `/veil test dun snow 80` | A strong snowfall and small patches of frost. |
+| `/veil test wash` | Water clears from the screen after a dive. |
+| `/veil stop` | Return to your surroundings. |
+
+## Tuning the view
+
+**Particles** controls size, density, glow and the clear area around your character. **Motion** adjusts how the particles respond to movement. Try **Compare 6s** to see how much Veil adds. **Save mix** and **Recall** keep a favourite mix handy while you experiment.
+
+If you prefer the forest without the brighter lights, try `/veil fireflies 0`. Restore the default with `/veil fireflies 50`. To hide the minimap button, use `/veil minimap off`. Settings remain available through `/veil`.
+
+Veil relies on the location, weather and effects the client reports. Changing the weather in a preview only affects Veil. If a location seems wrong, check `/veil status` and any custom settings for that subzone.
+
+## License
+
+Free to use for personal gameplay. ? 2026 Zorewin. [All rights reserved](LICENSE).
