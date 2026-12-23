@@ -2,7 +2,7 @@
 
 # Veil of Azeroth
 
-[Download the latest release](https://github.com/Zorewin/VeilOfAzeroth/releases/latest) ? [Getting started](#getting-started) ? [Changelog](CHANGELOG.md)
+[Download the latest release](https://github.com/Zorewin/VeilOfAzeroth/releases/latest) · [Getting started](#getting-started) · [Changelog](CHANGELOG.md)
 
 **Environmental particles for WoW Forever.** Watch fireflies light up the pines in Mount Hyjal, feel the wind pick up over Tanaris and see frost grow and thaw in Winterspring.
 
@@ -25,7 +25,7 @@ Veil still uses small pieces of artwork. What changes is how they move together.
 - **A change of scenery within a zone.** In Un’Goro, steam rises through falling leaves near the springs. On Fire Plume Ridge, embers rise through the canopy. In Hyjal, the living forest gives way to bare twigs and faint spirit trails at Mourning’s Rest.
 - **Changes with time and weather.** Fireflies leave little sparks after dark. When the game reports heavier rain, snow or sandstorms, Veil picks up the pace.
 - **A sense of movement.** Running, riding and turning change the drift. Fly over snowy country and you’ll still see snow on the way through.
-- **Little moments along the way.** Bubbles rise underwater. Water runs off when you surface. Campfire warmth and sleeping bags have their own effects when the game reports them.
+- **Little moments along the way.** Bubbles rise underwater. Water runs off when you surface. Small flames appear when you approach a campfire and more sparks rise as you settle in. Sleeping bags have their own effect when the game reports them.
 - **Caves and dungeons.** Watch for loose rock, drifting spores, old timber and traces of magic. Dungeons are on by default. Raids are off.
 
 ## Getting started
@@ -43,7 +43,7 @@ Veil draws click-through effects over the game. It leaves the game’s own weath
 
 ## Manual installation
 
-Download **VeilOfAzeroth-1.11.2.zip** from [Releases](https://github.com/Zorewin/VeilOfAzeroth/releases). Exit the game and extract the ZIP into the Forever client's `Interface/AddOns` directory. Check for `Interface/AddOns/VeilOfAzeroth/VeilOfAzeroth.toc`. If you have been testing an earlier build, restart the game once to load the new artwork.
+Download **VeilOfAzeroth-1.11.3.zip** from [Releases](https://github.com/Zorewin/VeilOfAzeroth/releases). Exit the game and extract the ZIP into the Forever client's `Interface/AddOns` directory. Check for `Interface/AddOns/VeilOfAzeroth/VeilOfAzeroth.toc`. If you updated from 1.11.2 while playing, use `/reload` to load the campfire changes.
 
 ## A few places to try
 
@@ -54,6 +54,8 @@ Download **VeilOfAzeroth-1.11.2.zip** from [Releases](https://github.com/Zorewin
 | `/veil test plume` | Jungle leaves carry on drifting while embers rise. |
 | `/veil test dun snow 80` | A strong snowfall and small patches of frost. |
 | `/veil test wash` | Water clears from the screen after a dive. |
+| `/veil test campfire` | Small flames appear as you approach the fire. |
+| `/veil test seated` | More embers rise along the sides as you settle in. |
 | `/veil stop` | Return to your surroundings. |
 
 ## Tuning the view
@@ -66,4 +68,4 @@ Veil relies on the location, weather and effects the client reports. Changing th
 
 ## License
 
-Free to use for personal gameplay. ? 2026 Zorewin. [All rights reserved](LICENSE).
+Free to use for personal gameplay. © 2026 Zorewin. [All rights reserved](LICENSE).

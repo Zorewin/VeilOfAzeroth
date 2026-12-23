@@ -16,12 +16,17 @@ end
 local function scan()
     local modern=C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
     local fire,bag,benefit=false,false,nil
-    local function seen(id,expiry)
+    local function seen(id,expiry,name)
         if issecretvalue and issecretvalue(id) then return end
         if id==1229739 or id==1289723 then fire=true
         elseif id==1331671 then bag=true
         elseif id==1229741 then
             benefit=(not issecretvalue or not issecretvalue(expiry)) and expiry or 0
+        elseif not fire and (not issecretvalue or not issecretvalue(name)) and
+            (name=="Campfire Nearby" or name=="Nearby Campfire") then
+            -- An exact, readable proximity label can survive a spell ID change.
+            -- Never infer heat from a generic campfire or lingering buff name.
+            fire=true
         end
     end
     -- A direct query can catch a newly applied aura before the indexed list
@@ -37,12 +42,12 @@ local function scan()
         if modern then
             local a=V.read(modern,"player",i,"HELPFUL")
             if not a then break end
-            seen(a.spellId,a.expirationTime)
+            seen(a.spellId,a.expirationTime,a.name)
         elseif UnitBuff then
             local name,_,_,_,_,expires,legacy,_,_,a,b=UnitBuff("player",i)
             if (issecretvalue and issecretvalue(name)) or not name then break end
             if not issecretvalue or not issecretvalue(a) then
-                if type(a)=="number" then seen(a,expires) else seen(b,legacy) end
+                if type(a)=="number" then seen(a,expires,name) else seen(b,legacy,name) end
             end
         else break end
     end
@@ -678,30 +683,111 @@ local function lids(R,dt)
         end
     end
 end
--- Light pools stay low, changing size and intensity independently of sparks.
-local function hearth(R)
-    local heat=E.warm*min(1.65,V.db.campfire*.02)
+-- The aura gives proximity, not a bearing. Keep the centre open and share
+-- a slow uneven draught between the low light, the flame tips and the sparks.
+local coals={root.."Glow.tga",root.."Halo.tga",root.."Pin.tga",root.."Speck.tga",root.."Lantern.tga"}
+local function fireLight(R,layer)
+    local t=R.frame:CreateTexture(nil,layer)
+    t:SetTexture(root.."Halo.tga")
+    t:SetBlendMode("ADD")
+    if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
+    if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+    t:Hide()
+    return t
+end
+local function snuff(p)
+    for _,t in ipairs(p) do t:Hide() end
+    p.age=nil
+end
+local function kindle(p,i)
+    p.age=0
+    p.life=range(.63,1.58)
+    p.phase=range(0,6.28)
+    p.side=i%2==1 and E.firstSide or -E.firstSide
+    local high=i>2 and range(0,1)<.34
+    p.x=high and range(.023,.081) or range(.043,.235)
+    p.y=high and range(.054,.19) or range(-.008,.027)
+    p.length=range(.029,.073)*(high and .68 or 1)
+    p.lift=range(.028,.102)
+    p.bend=range(-.28,.28)
+    p.power=range(.60,1)
+end
+local function flames(R,dt,strength,lightLevel)
+    -- Overlapping points move along a bending, tapering spine. A
+    -- hot base fades first, leaving the tip to curl away on its own.
+    local n=E.mode=="campfire" and math.ceil((2+3*strength)*E.intensity) or 0
+    local pool=E.flames
+    for i=1,max(n,#pool) do
+        local p=pool[i]
+        if not p then
+            p={wait=i==1 and 0 or range(.06,.68)}
+            for j=1,8 do
+                local t=fireLight(R,"ARTWORK")
+                t:SetVertexColor(1,.68-.06*j,.15-.018*j)
+                p[j]=t
+            end
+            pool[i]=p
+        end
+        if not p.age and i<=n then
+            p.wait=p.wait-dt
+            if p.wait<=0 then kindle(p,i) end
+        end
+        if p.age then
+            p.age=p.age+dt
+            local u=p.age/p.life
+            if u>=1 or lightLevel==0 then
+                snuff(p);p.wait=range(.065,.48)
+            else
+                local a=p.phase+u*7
+                local len=p.length*R.h*(.56+.48*sin(3.14*u)+.09*sin(2.7*a))
+                local x=(p.side<0 and p.x or 1-p.x)*R.w
+                local y=(p.y+p.lift*u*u)*R.h
+                local lean=p.bend+E.draught+.18*sin(a)
+                local light=lightLevel*p.power*(.92+.08*cos(a*3.1))*ease(u*6)
+                for j,t in ipairs(p) do
+                    local v=(j-1)/7
+                    local dx=(u+v)*lean+.082*v*sin(1.47*a-4*v)
+                    t:SetPoint("CENTER",R.frame,"BOTTOMLEFT",x+dx*len,y+v*len)
+                    t:SetSize(len*(.54-.32*v),len*(.91-.28*v))
+                    t:SetAlpha(light*(.33-.18*v)*ease((1-u)*3.1-.64*(1-v)))
+                    t:Show()
+                end
+            end
+        end
+    end
+end
+local function hearth(R,dt)
+    local strength=V.db.campfire*.01
+    local heat=E.warm*strength
     if heat<=0 and not E.lit then return end
+    if not E.lit then
+        E.firstSide=range(0,1)<.5 and -1 or 1
+        if E.flames and E.flames[1] then E.flames[1].wait=0 end
+    end
     E.lit=heat>0
     if not E.glows then
-        E.glows={}
-        for i=1,3 do
-            local t=R.frame:CreateTexture(nil,"BACKGROUND")
-            t:SetTexture("Interface\\AddOns\\VeilOfAzeroth\\Art\\Halo.tga")
-            t:SetBlendMode("ADD");t:SetVertexColor(1,.34,.075)
+        E.glows,E.flames={},{}
+        for i=1,2 do
+            local t=fireLight(R,"BACKGROUND")
+            t:SetVertexColor(1,.355,.076)
             E.glows[i]=t
         end
     end
+    local clock=R.clock
+    E.draught=.12*sin(clock*1.73)+.08*cos(clock*.57)+.04*sin(clock*4.29)
+    local glow=(min(1,E.warm)+.32*max(0,E.warm-1))*strength
     for i,t in ipairs(E.glows) do
         if heat<=0 then t:Hide()
         else
-            local a=R.clock*(1.9+i*.26)+i*4.3
-            local pulse=.84+.09*cos(a)+.045*sin(a*2.87)+.025*sin(a*6.53)
-            t:SetPoint("CENTER",R.frame,"BOTTOMLEFT",R.w*(.25*i+.022*sin(a*.33)),.017*R.h)
-            t:SetSize(R.w*(.71+.14*pulse),R.h*(.45+.19*pulse))
-            t:SetAlpha(min(.59,.19*heat*pulse));t:Show()
+            local a=clock*(1.9+i*.26)+i*4.3
+            local pulse=.74+.13*cos(a)+.08*sin(a*2.87)+.05*sin(a*6.53)
+            local x=.14+.032*sin(a*.33)
+            t:SetPoint("CENTER",R.frame,"BOTTOMLEFT",R.w*(i==1 and x or 1-x),(.025+.019*pulse)*R.h)
+            t:SetSize(min(.44*R.w,.69*R.h),R.h*(.26+.16*pulse))
+            t:SetAlpha(.09*glow*pulse);t:Show()
         end
     end
+    flames(R,dt,strength,(.38+.62*strength)*min(1,E.warm)*min(1,4*strength))
 end
 
 -- A small shared pool for dew, windblown grit, volcanic ash and sparks.
@@ -723,19 +809,25 @@ local function spawn(R,p,mode)
         p.tint=range(.53,.87)
         t:SetTexture(root..(p.track and "Runoff" or "Bead")..math.floor(range(0,5))..".tga")
         t:SetVertexColor(1,1,1)
-    elseif mode=="campfire" or mode=="ash" then
-        p.life,p.y=range(1.55,4.35),range(.005,.087)
-        p.distance=range(.12,.48)
+    elseif mode=="campfire" then
+        local side=range(0,1)<.7
+        p.start=side and range(.035,.18) or range(.18,.345)
+        p.y=side and range(.012,.19) or range(.004,.045)
+        p.distance=side and range(.21,.56) or range(.13,.33)
+        p.life=range(1.45,3.8)
+        p.tint=range(.53,.82)
+        p.loft=range(-.04,.065)
+        shape="ember"
+        t:SetVertexColor(1,p.tint,.13)
+    elseif mode=="ash" then
         p.start=.5-.482*range(0,1)^.74
-        if mode=="ash" then
-            p.y=range(.003,.128)
-            p.distance=range(.38,.969)
-            p.life=range(2.12,5.43)
-        end
-        if mode=="ash" and range(0,1)<.5 then shape="ash";t:SetVertexColor(.72,.65,.59)
+        p.y=range(.003,.128)
+        p.distance=range(.38,.969)
+        p.life=range(2.12,5.43)
+        if range(0,1)<.5 then shape="ash";t:SetVertexColor(.72,.65,.59)
         else
             shape="ember"
-            if mode=="ash" and R.scene.fel then t:SetVertexColor(range(.22,.51),1,range(.05,.19))
+            if R.scene.fel then t:SetVertexColor(range(.22,.51),1,range(.05,.19))
             else t:SetVertexColor(1,range(.34,.76),range(.05,.21)) end
         end
     else
@@ -760,7 +852,7 @@ local function spawn(R,p,mode)
     end
     t:SetBlendMode(shape=="ember" and "ADD" or "BLEND")
     t:SetTexCoord(0,1,0,1)
-    if shape then t:SetTexture(V.choosePath(shape)) end
+    if shape then t:SetTexture(V.choosePath(shape,mode=="campfire" and coals or nil)) end
     p.bright=shape=="ember"
 end
 local function accents(R,s,dt)
@@ -776,7 +868,7 @@ local function accents(R,s,dt)
     end
     local slots=0
     if level>0 then
-        local count=mode=="dew" and (E.sparse and 3 or 10) or mode=="campfire" and 16*E.warm or 7+R.energy*12
+        local count=mode=="dew" and (E.sparse and 3 or 10) or mode=="campfire" and 19*E.warm or 7+R.energy*12
         if mode=="dew" and s.sky=="rain" then count=4+8*R.force end
         if mode=="sand" and s.sky~="sand" then count=count*R.energy end
         slots=min(mode=="campfire" and 64 or 26,math.ceil(count*level*.02))
@@ -791,6 +883,7 @@ local function accents(R,s,dt)
         end
         if p.mode and (mode~=p.mode or level==0 or i>slots) then p.retire=true end
         if not p.mode and i<=slots then
+            if mode=="campfire" then p.wait=min(p.wait,.42) end
             p.wait=p.wait-dt
             if p.wait<=0 then spawn(R,p,mode) end
         end
@@ -821,6 +914,13 @@ local function accents(R,s,dt)
                         h=h*(1-crop)
                     end
                     alpha=p.tint*(E.sparse and .74 or 1)*(.93+.07*sin(p.phase+7*slip))
+                elseif p.mode=="campfire" then
+                    local swirl=p.phase+u*8
+                    x=x+p.loft*u+.016*sin(swirl)+.009*sin(2.6*swirl)+p.side*(E.draught or 0)*.032*u
+                    y=y+p.distance*u*(1.43-.43*u)
+                    w,h=12-4*u,22-13*u
+                    alpha=.79+.16*sin(p.phase+18*u)
+                    p.tex:SetVertexColor(1,p.tint*(1-.69*u),.155-.14*u)
                 elseif p.mode=="sand" then
                     x=x+p.distance*u
                     y=y+p.loft*sin(3.14*u)+.006*sin(p.phase+9*u)
@@ -859,7 +959,7 @@ function E:tick(R,s,dt)
     self.cleared=false
     local target=self.mode=="campfire" and self.intensity or 0
     self.warm=approach(self.warm,target,dt*(target>self.warm and 2.45 or 1.68))
-    hearth(R)
+    hearth(R,dt)
     lids(R,dt)
     accents(R,s,dt)
 end
@@ -868,6 +968,12 @@ function E:clear()
     self:wake()
     self:stand();self.lastHeat,self.benefit,self.intensity=nil,nil,0
     if self.glows then for _,t in ipairs(self.glows) do t:Hide() end end
+    if self.flames then
+        for i,p in ipairs(self.flames) do
+            snuff(p);p.wait=i==1 and 0 or range(.06,.68)
+        end
+    end
+    self.lit=false
     self.mode,self.fire,self.blockBag=nil,false,false
     self.warm,self.preview=0,nil
     self:clearIce()

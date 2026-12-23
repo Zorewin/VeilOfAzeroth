@@ -148,7 +148,7 @@ local function update(f,dt)
     local U=D.engine
     local key=selected()[1]
     if key=="campfire" and D.elapsed>3.1 then
-        U.effects.intensity=2;set(D.caption,"Settled   2x")
+        U.effects.intensity=2;set(D.caption,"Settled")
     elseif key=="frost" or V.frostStyle[key] then
         local label=D.elapsed<8 and "Growing" or D.elapsed<9 and "Settled" or D.elapsed<15 and "Thawing" or "Clear"
         set(D.caption,label)
@@ -223,7 +223,7 @@ local function build()
     local head=plate(f,15,12,918,50)
     S.crest(head,2,49)
     text(head,61,6,365,37,"Veil of Azeroth    /    Dashboard",S.gold,"GameFontNormalLarge")
-    text(head,448,6,244,37,"Forever    1.11.2",S.dim,"GameFontHighlightSmall","RIGHT")
+    text(head,448,6,244,37,"Forever    1.11.3",S.dim,"GameFontHighlightSmall","RIGHT")
     button(head,708,9,154,"Back to settings",function()f:Hide();V.togglePanel()end,32)
     local close=CreateFrame("Button",nil,head,"UIPanelCloseButton")
     close:SetPoint("RIGHT",head,"RIGHT",-5,0);close:SetScript("OnClick",function()f:Hide()end)

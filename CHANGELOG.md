@@ -1,3 +1,15 @@
+# Veil of Azeroth 1.11.3
+
+## Campfire rework
+
+Small flames now curl up near the lower edges when you approach a campfire. Once you settle in, more embers drift up the sides and cool from gold to red.
+
+- Replaced the bright band across the bottom with two softer pools of flickering light, leaving the centre clear.
+- Improved detection of nearby campfires when Forever shows a readable proximity buff.
+- Removed star-shaped campfire sparks and smoothed the flame tips.
+
+Use the Campfire slider on the Moments tab to adjust the effect. Use `/veil test campfire` and `/veil test seated` to compare the two stages, then `/veil stop` to return to your surroundings.
+
 # Veil of Azeroth 1.11.2
 
 First public release for WoW Forever 1.60.1.

@@ -326,7 +326,7 @@ F:SetScript("OnEvent",function(_,event,name)
         V.syncMinimap()
         V.atmo=V.read((C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded,"ATMOSPHERE")
         if not announced and db.enabled then
-            say("1.11.2  •  /veil opens settings."..(V.atmo and " Atmosphere is also loaded." or ""))
+            say("1.11.3  •  /veil opens settings."..(V.atmo and " Atmosphere is also loaded." or ""))
             announced=true
         end
     elseif event=="PLAYER_REGEN_ENABLED" then V.syncMinimap()

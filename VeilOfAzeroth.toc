@@ -2,7 +2,7 @@
 ## Title: |cffeac788Veil of Azeroth|r
 ## Notes: Local particles, weather and camp effects for WoW Forever. Type /veil.
 ## Author: Zorewin
-## Version: 1.11.2
+## Version: 1.11.3
 ## IconTexture: Interface\AddOns\VeilOfAzeroth\Art\Veil
 ## SavedVariables: VeilOfAzerothDB
 

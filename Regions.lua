@@ -208,7 +208,7 @@ V.effectGroups={
         {"grit","Storm grit","Sand scatters around the view and shakes loose as you move."},
         {"clouds","Cloud crossing","Occasional banks of mist sweep past on longer flights."}},
     {"Moments",
-        {"campfire","Campfire","Approach the warmth, then settle in. Settling doubles the firelight and spark budget."},
+        {"campfire","Campfire","Flames curl up as you approach. Settle in for more sparks along the sides."},
         {"sleep","Sleeping bag","Your eyes start to close, flutter open, then settle. Movement wakes you."},
         {"frost","Frost crystals","Ice grows at the edges or beside your character. Replay for a new formation. Tune Frost reach to adjust placement."},
         {"dew","Dew & rain","Clinging moisture appears near waterfalls and in damp air."},
