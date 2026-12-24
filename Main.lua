@@ -38,6 +38,7 @@ local function setup()
     if not V.particleLimits[db.limit] then db.limit=V.defaultLimit end
     if type(db.overrides)~="table" then db.overrides={} end
     if type(db.disabled)~="table" then db.disabled={} end
+    if V.Depth then V.Depth.setup(db) end
     for k,v in pairs(V.defaults) do if type(db[k])~=type(v) then db[k]=v end end
     -- Split 1.1's shared slider once. Respect players who turned travel off.
     if db.speed==nil then db.speed=db.motion end
@@ -207,6 +208,11 @@ local function report()
         elseif scene.storm>0 then
             local n=0
             for _,p in ipairs(R.pool) do if p.shown and p.wx then n=n+1 end end
+            if R.depthMode then
+                for _,pool in ipairs({V.Depth.near,V.Depth.far}) do
+                    for _,p in ipairs(pool) do if p.shown and p.wx then n=n+1 end end
+                end
+            end
             sky=sky.." "..math.floor(scene.intensity*100+.5).."%  ("..n.." weather particles)"
         end
         say(scene.profile[1].."  •  "..sky..(scene.mist and " + local mist" or "")..
@@ -218,7 +224,8 @@ local function report()
         elseif scene.site then say("Underneath  "..(V.regional[scene.map] and V.zones[scene.map][3]==scene.base and V.regional[scene.map][1] or V.profiles[scene.base][1]).."  /  Local details "..db.localfx.."%") end
         say(V.effects:describe());say(V.transitions:describe())
         say(R:speedLabel().."  •  Speed response "..db.speed.."%  •  Turn and zoom "..db.motion.."%")
-        say("Centre protection "..(db.classicCentre and "on" or "off"))
+        say("Centre protection  •  Standard "..(db.classicCentre and "on" or "off")..
+            "  •  Spatial "..(db.spatialCentre and "on" or "off"))
         if R.visible>0 then say("In view  "..R:describe()) end
     end
     if V.atmo then say("Atmosphere is loaded. Its effects can overlap Veil.") end
@@ -230,13 +237,21 @@ function V.command(input)
     cmd=alias[cmd] or cmd
     if V.fullscreen and cmd~="status" then V.cancelScreen() end
     if cmd=="" then V.togglePanel();return end
+    if cmd=="motion" and arg=="" then V.togglePanel("Motion");return end
     if cmd=="on" or cmd=="off" or cmd=="panic" then V.adjust("enabled",cmd=="on");return end
-    if cmd=="status" then report();return end
-    if cmd=="classiccentre" or cmd=="classiccenter" then
-        if arg=="" then V.adjust("classicCentre",not db.classicCentre)
-        elseif arg=="on" or arg=="off" then V.adjust("classicCentre",arg=="on")
-        else say("Try /veil classiccentre on or /veil classiccentre off.");return end
-        say("Centre protection "..(db.classicCentre and "on." or "off."))
+    if cmd=="status" then
+        if V.Depth and (db.depth2 or db.depth3 or db.spatialMode or db.depthStrafe) then V.Depth.report() end
+        report();return
+    end
+    if cmd=="depth" and V.Depth then V.Depth.command(arg);return end
+    if cmd=="spatial" and V.Depth then V.Depth.spatialCommand(arg);return end
+    if cmd=="classiccentre" or cmd=="classiccenter" or cmd=="spatialcentre" or cmd=="spatialcenter" then
+        local spatial=cmd:sub(1,7)=="spatial"
+        local key=spatial and "spatialCentre" or "classicCentre"
+        if arg=="" then V.adjust(key,not db[key])
+        elseif arg=="on" or arg=="off" then V.adjust(key,arg=="on")
+        else say("Try /veil "..cmd.." on or /veil "..cmd.." off.");return end
+        say((spatial and "Spatial" or "Standard").." centre protection "..(db[key] and "on." or "off."))
         return
     end
     if cmd=="minimap" then
@@ -335,7 +350,7 @@ F:SetScript("OnEvent",function(_,event,name)
         V.syncMinimap()
         V.atmo=V.read((C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded,"ATMOSPHERE")
         if not announced and db.enabled then
-            say("1.11.5  •  /veil opens settings."..(V.atmo and " Atmosphere is also loaded." or ""))
+            say("1.12.0  •  /veil opens settings."..(V.atmo and " Atmosphere is also loaded." or ""))
             announced=true
         end
     elseif event=="PLAYER_REGEN_ENABLED" then V.syncMinimap()

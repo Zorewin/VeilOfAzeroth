@@ -185,12 +185,14 @@ local function button(f,x,y,w,s,click,h,icon)
     return b
 end
 local function getValue(key,regional)
+    if key=="depthStrength" then return V.Depth.strength() end
     if not regional then return V.db[key] end
     local id,mark=V.zoneTarget()
     return V.trimValue(id,mark,key,V.db)
 end
 local function meter(f,y,key,label,hint,preview,regional)
     local adjust=regional and V.setTrim or V.adjust
+    if key=="depthStrength" then adjust=function(_,n)V.Depth.setStrength(n)end end
     local function enter()V.tip=hint;V.paint()end
     local function leave()V.tip=nil;V.paint()end
     if preview then
@@ -216,7 +218,7 @@ local function meter(f,y,key,label,hint,preview,regional)
     local knob=track:CreateTexture(nil,"OVERLAY")
     knob:SetTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal");knob:SetSize(25,28)
     local value=text(f,444,y,45,29,"",pale,"GameFontHighlight","CENTER")
-    meters[key]={regional=regional,fill=fill,more=more,value=value,knob=knob,track=track}
+    meters[#meters+1]={key=key,regional=regional,fill=fill,more=more,value=value,knob=knob,track=track}
     local function slide(self)
         if not GetCursorPosition then return end
         local px=GetCursorPosition()/self:GetEffectiveScale()
@@ -356,17 +358,22 @@ local function paintZone()
         "50% keeps the global mix. Presets leave zone and subzone adjustments in place.")
     set(location,row and row.display or title)
 end
+local function resize()
+    if V.resizeDashboard then V.resizeDashboard() end
+    if not panel then return end
+    local expanded=page=="Motion" and V.Depth
+    local width=expanded and W+547 or W
+    panel:SetWidth(width)
+    local scale=math.min(1,(UIParent:GetWidth()-20)/width,(UIParent:GetHeight()-20)/H)
+    panel:SetScale(math.max(.35,scale))
+    if expanded then choices.close:Hide() else choices.close:Show() end
+end
 local function selectTab(name)
     closeList()
     page=name
     for k,f in pairs(panes) do if k==page then f:Show() else f:Hide() end end
+    resize()
     V.tip=nil;V.paint()
-end
-local function resize()
-    if V.resizeDashboard then V.resizeDashboard() end
-    if not panel then return end
-    local scale=math.min(1,(UIParent:GetWidth()-20)/W,(UIParent:GetHeight()-20)/H)
-    panel:SetScale(math.max(.45,scale))
 end
 local function build()
     panel=CreateFrame("Frame","VeilOfAzerothPanel",UIParent,"BackdropTemplate")
@@ -384,10 +391,11 @@ local function build()
     local head=plate(panel,15,12,540,48)
     crest(head,2,51)
     text(head,61,6,205,36,"Veil of Azeroth",gold,"GameFontNormalLarge")
-    text(head,263,7,111,34,"Forever   1.11.5",dim,"GameFontHighlightSmall","RIGHT")
+    text(head,263,7,111,34,"Forever  1.12.0",dim,"GameFontHighlightSmall","RIGHT")
     enable=button(head,386,8,109,"",function()V.command(V.db.enabled and "off" or "on")end,32)
     local close=CreateFrame("Button",nil,head,"UIPanelCloseButton")
-    close:SetPoint("RIGHT",head,"RIGHT",-5,0);close:SetScript("OnClick",function()panel:Hide()end)
+    close:SetPoint("RIGHT",head,"RIGHT",-5,0)
+    choices.close=close;close:SetScript("OnClick",function()panel:Hide()end)
     local x=15
     for i,k in ipairs({"Particles","Motion","Climate","Moments","Frost","Transitions","Zones"}) do
         local name=k
@@ -429,23 +437,18 @@ local function build()
     limitButton(174,"light","Fewer particles to ease the load during busy scenes.")
     limitButton(292,"normal","The original particle limit. A balanced choice for most PCs.")
     limitButton(410,"heavy","More outdoor particles and much denser storms. Best for faster PCs.")
-    meter(motion,7,"variation","Motion variation","Vary the speed, curl, lifetime and direction of individual particles.")
-    meter(motion,38,"wind","Wind strength","Control the shared wind. At zero each particle still has its own drift.")
-    meter(motion,69,"fall","Fall & rise","Scale gravity and lift, from suspended to fast-falling.")
-    meter(motion,100,"spin","Tumble","Set how quickly leaves turn, fold and flutter.")
-    meter(motion,131,"gust","Gust frequency","How often the shared breeze gathers strength.")
-    meter(motion,162,"quiet","Quiet time","More or longer lulls. Above 70% the wind can fall still.")
-    meter(motion,193,"motion","Turn and zoom","Shift particles as you turn or zoom. Speed response is separate.")
-    meter(motion,224,"speed","Speed response","Nearby particles pass faster as you move. Zero keeps wind, turns and zoom.")
-    meter(motion,255,"airflow","Flight wind","Wind trails and small wisps in flight. Cloud crossings have a separate slider.")
-    meter(motion,286,"flightfx","Flight scenery","Local particles and precipitation during flights. Set to zero to keep only flight wind, feathers and cloud crossings.")
-    choices.travel=text(motion,18,319,286,29,"",gold,"GameFontHighlightSmall")
-    choices.classicCentre=button(motion,312,319,211,"",function()V.adjust("classicCentre",not V.db.classicCentre)end)
-    choices.classicCentre:SetScript("OnEnter",function()
-        V.tip="Off lets particles pass over your character. Frost and other screen effects stay protected."
-        V.paint()
-    end)
-    choices.classicCentre:SetScript("OnLeave",function()V.tip=nil;V.paint()end)
+    text(motion,18,5,490,23,"Wind and drift",gold,"GameFontNormal")
+    meter(motion,29,"variation","Motion variation","Vary the speed, curl, lifetime and direction of individual particles.")
+    meter(motion,60,"wind","Wind strength","Control the shared wind. At zero each particle still has its own drift.")
+    meter(motion,91,"fall","Fall & rise","Scale gravity and lift, from suspended to fast-falling.")
+    meter(motion,122,"spin","Tumble","Set how quickly leaves turn, fold and flutter.")
+    meter(motion,153,"gust","Gust frequency","How often the shared breeze gathers strength.")
+    meter(motion,184,"quiet","Quiet time","More or longer lulls. Above 70% the wind can fall still.")
+    rect(motion,18,219,505,1,.49,.34,.17,.7)
+    text(motion,18,222,490,23,"Turns, zoom and flight",gold,"GameFontNormal")
+    meter(motion,246,"motion","Turn and zoom","Controls zoom and ordinary turns. Spatial uses its own turn strength.")
+    meter(motion,279,"airflow","Flight wind","Wind trails and small wisps in flight. Cloud crossings have a separate slider.")
+    meter(motion,312,"flightfx","Flight scenery","Local particles and precipitation during flights. Set to zero to keep only flight wind, feathers and cloud crossings.")
     local frost=panes.Frost
     meter(frost,9,"frost","Ice opacity","Master opacity. Zero clears all screen frost and leaves airborne snow alone.")
     meter(frost,42,"crystals","Crystal density","More grains along new branches. Zero leaves just the fine lines.")
@@ -508,6 +511,7 @@ local function build()
     choices.report=text(climate,18,307,505,39,"",cream,"GameFontHighlightSmall")
     buildZones(panes.Zones)
     local preview=plate(panel,15,526,540,82)
+    if V.Depth then V.Depth.build(panel,meter) end
     choices.inspect=button(preview,13,12,201,"Dashboard preview",function()V.dashboard()end,57,"Spell_Nature_FarSight")
     choices.info=text(preview,230,9,294,62,"",cream,"GameFontHighlightSmall")
     choices.zoneLabel=text(preview,227,6,118,26,"Zone preview",gold,"GameFontNormal")
@@ -526,7 +530,7 @@ local function build()
     choices.minimap:SetScript("OnEnter",function()V.tip="Show or hide the minimap button. Type /veil to reopen settings.";V.paint()end)
     choices.minimap:SetScript("OnLeave",function()V.tip=nil;V.paint()end)
     button(panel,432,619,111,"Defaults",function()V.command("reset")end,32)
-    resize();selectTab("Particles")
+    selectTab("Particles")
 end
 function V.paint()
     if not panel or not panel:IsVisible() then return end
@@ -545,17 +549,14 @@ function V.paint()
     for mode,b in pairs(buttons) do mark(b,mode==current) end
     for mode,b in pairs(limits) do mark(b,mode==db.limit) end
     set(choices.mix,cap(current).." mix")
-    set(choices.travel,"Current speed    "..V.render:speedLabel())
-    set(choices.classicCentre,db.classicCentre and "Centre protection on" or "Centre protection off")
-    mark(choices.classicCentre,db.classicCentre)
     local effects=V.transitions
     set(choices.effects,effects.active and effects:describe() or V.effects:describe())
     set(choices.activity,effects:describe())
     set(choices.automatic,db.automatic and "Auto on" or "Auto off")
     mark(choices.automatic,db.automatic)
     for _,item in ipairs(V.transitionList) do mark(choices[item[1]],item[1]==effects.active) end
-    for k,item in pairs(meters)do
-        local n=getValue(k,item.regional)
+    for _,item in ipairs(meters)do
+        local n=getValue(item.key,item.regional)
         if n~=item.last then
             item.last=n;set(item.value,n.."%")
             item.knob:ClearAllPoints()
@@ -591,22 +592,26 @@ function V.paint()
             set(choices.info,"Preview effects on a small screen. Tick the ones you want in the world.")
         end
     end
+    if V.Depth then V.Depth.paint(page=="Motion") end
     set(weather,cap(V.zoneSky))
     set(play,(V.preview or V.transitions.active~=nil) and "Stop" or "Preview")
     mark(play,V.preview~=nil or V.transitions.active~=nil)
     mark(compare,V.comparing)
     mark(choices.mist,db.mist);mark(choices.instances,db.instances)
     mark(choices.dungeons,db.dungeons);mark(choices.soften,db.soften)
-    set(footer,V.tip or (page=="Frost" and "Try New formation after adjusting density or branches. Frost dashboard previews each style." or V.preview and "Preview continues after closing. Use /veil stop to return to the world." or
+    set(footer,V.tip or (page=="Motion" and "Combine the four switches on the right. Changes save automatically." or page=="Frost" and "Try New formation after adjusting density or branches. Frost dashboard previews each style." or V.preview and "Preview continues after closing. Use /veil stop to return to the world." or
         (page=="Particles" and (V.render.reduced and "Temporarily reducing particles while the frame rate is low." or "The particle limit stays the same when you change or recall a mix.") or page=="Zones" and "Choose a zone and click Preview. Follow zone switches as you travel." or page=="Moments" and "Try a moment here. Tune automatic effects in Transitions." or page=="Transitions" and "Auto affects these seven effects only. A preview at 0% uses 50% without changing your settings." or "Drag a bar or use + and - for 5% steps. Hold Shift for 1% steps.")))
 end
 V.style={plate=plate,rect=rect,text=text,set=set,button=button,mark=mark,crest=crest,
     shell=shell,gold=gold,cream=cream,pale=pale,dim=dim}
 function V.togglePanel(tab)
     if V.board and V.board:IsShown() then V.board:Hide() end
-    if panel and panel:IsShown() then panel:Hide();return end
+    if panel and panel:IsShown() then
+        if tab and panes[tab] then selectTab(tab) else panel:Hide() end
+        return
+    end
     if InCombatLockdown() then V.say("Open the panel after combat.");return end
     if not panel then build()end
-    if tab=="Frost" then selectTab(tab) end
+    if tab and panes[tab] then selectTab(tab) end
     resize();panel:Show();V.refresh(false)
 end

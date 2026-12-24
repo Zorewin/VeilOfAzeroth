@@ -191,7 +191,9 @@ local labels={thorn="thorns",straw="curled grass",twig="twigs",heath="heather",s
     slip="wind filaments",cloud="cloud wisps",feather="loose feathers"}
 function R:describe()
     local names,seen={},{}
-    for _,pool in ipairs({self.pool,self.localPool}) do
+    local layers={self.pool,self.localPool}
+    if self.depthMode then layers[3],layers[4]=V.Depth.near,V.Depth.far end
+    for _,pool in ipairs(layers) do
         for _,p in ipairs(pool) do
             if p.shown and not seen[p.kind] then
                 names[#names+1]=labels[p.kind] or p.kind
@@ -261,7 +263,10 @@ local function air(s,dt)
         R.measured=speed
         R.simulated=s.flight and (s.demo or not speed or speed<.1)
         R.targetSpeed=R.simulated and 27 or min(speed or 0,48)
-        local f=V.viewport and 0 or V.read(GetPlayerFacing)
+        -- Do not leak a left-stick facing change into the older drift,
+        -- flight streaks or transitions while the right stick owns yaw.
+        local f
+        if not R.stickMode then f=V.viewport and 0 or R.lastFacing or V.read(GetPlayerFacing) end
         if type(f)~="number" or not (abs(f)<100) then f=nil end
         local z=V.viewport and 0 or V.read(GetCameraZoom)
         if type(z)~="number" or not (z>=0 and z<200) then z=nil end
@@ -374,6 +379,7 @@ local function stream(p,x,y,dx,dy,scale,opacity,dt,u)
     end
 end
 local function hide(p)
+    if p.softShown then V.Depth.hideSoft(p) end
     if p.trail then releaseTrail(p) end
     if p.shown then p.tex:Hide();p.shown=false end
 end
@@ -416,11 +422,17 @@ local function glints(s,dt)
                 g.active=false;hide(g)
             else
                 local push=R.advance*g.depth
-                g.x=g.x+dt*((g.vx+R.yaw*s.motion*g.depth)*R.h/R.w+(g.x-.5)*push)
+                local yaw=R.tracking and (R.lateral or 0) or R.driftX or R.yaw*s.motion
+                g.x=g.x+dt*((g.vx+yaw*g.depth)*R.h/R.w+(g.x-.5)*push)
                 g.y=g.y+dt*((g.y-.5)*push-g.fall*(.35+1.3*u)*s.fall)
+                if R.spatial then g.px,g.py=g.x,g.y else g.px=nil end
                 local edge=min(g.x,1-g.x,g.y,1-g.y)
-                local a=g.shine*smooth(u*6)*smooth((1-u)*1.25)*smooth(edge*26)*(R.openCentre and 1 or R:visibility(s,g.x,g.y))
-                if edge<=0 then g.active=false;hide(g)
+                g.light=g.shine*smooth(u*6)*smooth((1-u)*1.25)
+                g.padX,g.padY,g.fadeX,g.fadeY=0,0,26,26
+                local a=g.light*smooth(edge*26)*(R.openCentre and 1 or R:visibility(s,g.x,g.y))
+                if edge<=0 then
+                    if not R.tracking then g.active=false end
+                    hide(g)
                 elseif a<.007 then hide(g)
                 else
                     g.tex:SetPoint("CENTER",R.frame,"BOTTOMLEFT",g.x*R.w,g.y*R.h)
@@ -526,11 +538,12 @@ local function windScale(p,force)
     end
     return 1
 end
-local function birth(p,s,weather,prime,site,land)
+local function birth(p,s,weather,prime,site,land,extra)
     local v=s.variation
-    local key=site and site[1+floor(rand()*#site)] or choose(s,weather,land)
+    local key=extra or site and site[1+floor(rand()*#site)] or choose(s,weather,land)
     if not key then p.waitUntil=R.clock+between(.42,1.28);return end
     p.eddy,p.gust=nil,nil
+    p.eddyX,p.eddyY=0,0
     if site and R.whirl and R.whirl.ends-R.clock>1.3 and rand()<.54 then
         if R.whirl.kind=="whirl" then
             p.eddy=R.whirl
@@ -542,7 +555,7 @@ local function birth(p,s,weather,prime,site,land)
         end
     end
     local pocket
-    if s.cavern and not site then key,pocket=source(s,key,prime) end
+    if s.cavern and not site and not p.band then key,pocket=source(s,key,prime) end
     if not weather and V.db.disabled[V.familyOf[key]] then p.waitUntil=R.clock+.42;return end
     p.enter=site and R.localArrival or not site and R.arrival
     -- Skip a crowded birth instead of substituting a shower of terrain particles.
@@ -560,6 +573,7 @@ local function birth(p,s,weather,prime,site,land)
     p.age=prime and between(.08,.81)*p.life or 0
     if p.eddy then p.life=min(p.eddy.ends-R.clock,between(1.9,3.6));p.age=0 end
     p.depth=rand()^1.36
+    if p.band then V.Depth.start(p,R,s) end
     p.flyBy=s.flight and (weather or land)
     p.precip=p.flyBy and (key=="rain" or key=="snow" or key=="powder" or key=="ice" or key=="crystal")
     if p.flyBy then
@@ -737,7 +751,7 @@ local function birth(p,s,weather,prime,site,land)
     p.midge=s.darnassus and key=="wing"
     -- Darnassus rose leaves cross the viewport. Keep these in the existing
     -- blossom mix so local density, switches and the particle budget apply.
-    p.through=s.darnassus and key=="petal" and s.fall>0 and not p.wake
+    p.through=not p.band and s.darnassus and key=="petal" and s.fall>0 and not p.wake
     local scarlet=p.through and p.depth>.65
     if p.moon then
         x=.5+side*between(.113,.447)
@@ -858,6 +872,7 @@ function R:visibility(s,x,y,p,scale)
     return soft
 end
 local function drift(p,s,dt)
+    local band=p.band
     local a=p.a
     p.age=p.age+dt
     local u=p.age/p.life
@@ -875,23 +890,37 @@ local function drift(p,s,dt)
     end
     p.vx=p.vx+(target-p.vx)*min(1,dt/a.drag)
     local depth=.16+.84*p.depth
+    local close=band and band.order==1
+    local pass
+    if band then
+        if close then
+            pass=sin(3.14159*u)
+            depth=1+R.depthGain*(.92+1.44*p.distance+.5*pass)
+        else depth=.05+.115*p.distance+.32*(1-R.depthGain)^2 end
+        p.parallax=depth
+    end
     local advance=R.advance*depth
+    if close then advance=max(-.9,min(1.14,advance)) end
     if p.flyBy then
         advance=advance+(.025+R.cruise*(.16+.54*p.depth^2)*max(1,s.speedGain))*depth*p.fan
     elseif p.airborne then
         advance=advance+(.075+.32*R.cruise*max(1,s.speedGain))*depth*p.fan
         if p.kind=="cloud" then advance=advance*.48 end
     elseif not s.flight and not p.wx and R.travel>.001 then
-        -- A little apparent growth with distance travelled. Keep the new
-        -- size when the player stops instead of drawing particles backwards.
-        p.approach=min(.32,p.approach+dt*R.travel*depth*.51)
+        -- Only signed motion can undo growth. Never shrink below birth size.
+        local growth=p.approach+dt*(R.signedTravel or R.travel)*depth*.51
+        p.approach=growth<0 and 0 or min(.32,growth)
     end
-    local dx=(p.vx+R.yaw*s.motion*depth)*R.h/R.w+(p.x-.5)*advance
+    local spatial=R.tracking and V.Depth.scenery(p)
+    local yaw=spatial and (R.lateral or 0) or R.driftX or R.yaw*s.motion
+    local vx=band and p.vx*band.drift or p.vx
+    local dx=(vx+yaw*depth)*R.h/R.w+(p.x-.5)*advance
     local outward=(p.y-.5-(p.airborne and R.pitch or 0))*advance
     -- A fast rider can push edge arrivals right out of view. Let them
     -- enter first, then blend back into the regular travel response.
     if p.entry then outward=outward*smooth(min(p.y,1-p.y)*5) end
     local gravity=p.fall*(old and old.fall or s.fall)
+    if band then gravity=gravity*band.drift end
     if p.kind=="rain" then gravity=gravity*(.78+.44*(old and old.force or R.force)) end
     if p.precip and gravity>0 then outward=min(outward,gravity*.40) end
     if p.kind=="shale" or p.kind=="seep" then gravity=gravity*(.56+1.23*u) end
@@ -904,11 +933,21 @@ local function drift(p,s,dt)
     end
     p.x=p.x+dx*dt
     p.y=p.y+dy*dt
-    if not p.through and (p.x<-.09 or p.x>1.09 or p.y<-.12 or p.y>1.24) then finish(p);return false end
+    local spill=spatial and .24 or .09
+    if not p.through and (p.x< -spill or p.x>1+spill or p.y<(spatial and -.36 or -.12) or p.y>(spatial and 1.42 or 1.24)) then finish(p);return false end
     local bend=a.curl*(.28+s.variation)
+    if band then bend=bend*band.drift end
     local x=p.x+eddy*bend*R.h/R.w
     local y=p.y+.53*bend*cos(p.phase+p.age*.93)+p.launch*4*u*(1-u)
     local scale=(old and old.scale or R.scale)*(1+p.approach)
+    if band then
+        scale=scale*band.size
+        if close then
+            scale=scale*(1+(.25*pass-.14)*R.depthGain)
+            local cap=p.kind=="rain" and .073 or p.spin and .088 or .054
+            scale=min(scale,R.h*cap/max(p.width,p.height))
+        end
+    end
     -- Thin wind trails shrink twice over in area on small-particle presets.
     -- Lift the width and contrast in gusts without adding more trails.
     local trail=p.kind=="slip" or p.kind=="cloud"
@@ -933,8 +972,8 @@ local function drift(p,s,dt)
         local angle=p.phase+age*e.turn
         local rise=u*e.height*p.speed*min(1.5,s.fall)
         local axis=e.x+(age*e.dx+.024*sin(age+rise*7))*R.h/R.w
-        x=axis+cos(angle)*e.width*(.27+u)*R.h/R.w+(p.x-e.x)*.13
-        y=e.y+rise+.009*sin(angle)
+        x=axis+cos(angle)*e.width*(.27+u)*R.h/R.w+(p.x-e.x)*.13+p.eddyX
+        y=e.y+rise+.009*sin(angle)+p.eddyY
         scale=scale*(.78+.22*sin(angle))
     elseif p.kind=="scud" or p.kind=="loess" then
         y=y+.038*R.energy*sin(3.14*u)
@@ -960,16 +999,22 @@ local function drift(p,s,dt)
         local sway=x-p.origin
         x=p.origin+sway/(1+abs(sway)/.055)
     end
+    if R.spatial then p.px,p.py,p.spatialScale=x,y,scale else p.px=nil end
     local opening=R.openCentre and 1 or R:visibility(s,x,y,p,scale)
     local edgeX,edgeY=min(x,1-x),min(y,1-y)
     local edge
+    if R.spatial then p.padX,p.padY,p.fadeX,p.fadeY=0,0,22,14 end
     if p.through then
-        edge=1
+        edge=spatial and (y>1.24 and 0 or smooth(edgeX*22)) or 1
     elseif p.fold then
         -- Every leaf silhouette fits inside the texture's inscribed circle.
         -- Reserve its full unfolded radius so tumbling never pulses the fade.
         local radius=.5*max(p.width,p.height)*scale
         -- Allow fast passes a little more time to clear the frame.
+        if R.spatial then
+            p.padX,p.padY=radius/R.w,radius/R.h
+            p.fadeX,p.fadeY=1/max(1/22,.24*abs(dx)),1/max(1/14,.24*abs(dy))
+        end
         edge=smooth((edgeY-radius/R.h)/max(1/14,.24*abs(dy)))*
              smooth((edgeX-radius/R.w)/max(1/22,.24*abs(dx)))
     else
@@ -977,6 +1022,12 @@ local function drift(p,s,dt)
     end
     local fast=p.flyBy or p.kind=="rain" or p.kind=="drip" or p.kind=="seep" or p.kind=="slip"
     local visibility=p.through and 1 or smooth(u*(fast and 11 or 4.7+12*R.passing*depth))*smooth((1-u)*(fast and 8 or 3.8))
+    if close then
+        -- Short close passes need a quick entrance. Let the last quarter fade.
+        visibility=smooth(u*(fast and 11 or 7))*smooth((1-u)*4.5)
+        local centre=((x-.5)*R.w/R.h)^2+(y-.46)^2
+        visibility=visibility*(.22+.78*smooth(centre/.036))
+    end
     if p.enter then
         local u=(R.clock-p.enter.start)/p.enter.span
         if u<1 then visibility=visibility*smooth(u) else p.enter=nil end
@@ -1007,11 +1058,23 @@ local function drift(p,s,dt)
         scale=scale*(.82+.57*flicker)*(.79+.21*s.flyGlow)
         flicker=(.012+.988*flicker)*1.24*s.flyGlow
     end
-    local opacity=visibility*opening*edge*p.shine*a.opacity*(old and old.amp or s.amp)*flicker*(1-.39*R.turn*p.depth)
+    local opacity
+    if R.spatial then
+        opacity=visibility*p.shine*a.opacity*(old and old.amp or s.amp)*flicker*(spatial and 1 or 1-.39*R.turn*p.depth)
+    else
+        opacity=visibility*opening*edge*p.shine*a.opacity*(old and old.amp or s.amp)*flicker*(1-.39*R.turn*p.depth)
+    end
+    if band then opacity=opacity*band.opacity end
     if trail then opacity=opacity*s.airflow*(1.10+.12*R.rush) end
     if p.kind=="cloud" then opacity=opacity*(.97+.39*sin(p.phase+u*3.1)) end
     if s.dungeon then opacity=opacity*R.combatAlpha end
-    opacity=min(1,opacity,opening)
+    if R.spatial then
+        p.light=opacity
+        opacity=min(1,opacity*opening*edge,opening)
+    else
+        p.light=nil
+        opacity=min(1,opacity,opening)
+    end
     if opacity<.007 then hide(p);return false end
     local tex=p.tex
     if p.kind=="slip" and R.frame.CreateLine then
@@ -1045,11 +1108,14 @@ local function drift(p,s,dt)
         elseif p.kind=="wing" then w=w*(.65+.35*sin(p.phase+p.age*24))
         elseif p.kind=="tar" then w=w*(.46+.76*u);h=h*(.6+.5*u) end
         tex:SetSize(w,h)
+        if close then p.drawW,p.drawH=w,h end
         p.lastScale=scale
     end
     if tex.SetRotation and p.kind~="cloud" and p.kind~="feather" then
         if p.spin then
-            tex:SetRotation(p.phase+s.spin*(p.age*p.twist+.29*eddy))
+            local angle=p.phase+s.spin*(p.age*p.twist+.29*eddy)
+            if close then p.angle=angle end
+            tex:SetRotation(angle)
         elseif p.kind=="rain" or p.kind=="drip" or p.kind=="seep" then
             tex:SetRotation(math.atan(dx*R.w/R.h/max(.05,-dy)))
         elseif p.kind=="slip" or p.kind=="spark" then
@@ -1065,6 +1131,7 @@ local function drift(p,s,dt)
         end
     end
     tex:SetPoint("CENTER",R.frame,"BOTTOMLEFT",x*R.w,y*R.h)
+    if close then opacity=V.Depth.soften(p,R,x*R.w,y*R.h,opacity) end
     tex:SetAlpha(opacity)
     if not p.shown then tex:Show();p.shown=true end
     return true
@@ -1105,6 +1172,7 @@ local function localDetails(s,dt,amount)
     end
     return count
 end
+if V.Depth then V.Depth.attach(make,birth,drift,finish,hide) end
 local function particles(s,dt)
     local flow=.75+.63*R.energy
     if R.rest and R.energy<.13 then flow=s.calm and 0 or .24 end
@@ -1161,6 +1229,7 @@ local function particles(s,dt)
     end
     R.visible=count+localCount
     glints(s,dt)
+    if R.depthMode then V.Depth.draw(R,s,dt,total,wet) end
     R.primed=true
 end
 -- On a landscape change, free the first few slots for the arriving scene.
@@ -1306,6 +1375,7 @@ function R:set(s)
     self.frame:Show()
 end
 function R:clear()
+    if V.Depth then V.Depth.clear(self) end
     if not self.scene then return end
     self.frame:Hide()
     for _,p in ipairs(self.pool) do finish(p);p.waitUntil=nil end
@@ -1318,6 +1388,8 @@ function R:clear()
     self.pocket=nil;self.hatchEnd=nil
     self.arrival,self.localArrival=nil,nil
     self.primed=false;self.visible=0;self.scene=nil;self.facing=nil
+    self.lastFacing,self.tracking,self.lensAt,self.spatial=nil,nil,nil,nil
+    self.stickMode,self.stickHeld=nil,nil
     self.speed,self.targetSpeed,self.pan,self.yaw,self.push,self.zoomFlow,self.sampleTime=0,0,0,0,0,0,0
     self.zoom,self.wake,self.afterRain=nil,nil,nil
     self.force,self.showers=0,0
@@ -1334,9 +1406,14 @@ function R:tick(dt)
     local w,h=self.frame:GetWidth(),self.frame:GetHeight()
     if w<1 or h<1 then return end
     if w~=self.w or h~=self.h then resize(w,h) end
+    local turned=V.Depth and not V.viewport and (V.db.spatialMode or self.spatial)
+        and V.Depth.turn(self,s,dt)
     V.effects:iceTick(self,s,min(dt,.12))
     self.elapsed=self.elapsed+dt
-    if self.elapsed<1/45 then return end
+    if self.elapsed<1/45 then
+        if turned then V.Depth.redraw(self,smooth) end
+        return
+    end
     dt=min(.12,self.elapsed);self.elapsed=0;self.clock=self.clock+dt
     if self.arrival and self.clock>self.arrival.start+self.arrival.span then self.arrival=nil end
     if s.dungeon then
@@ -1346,8 +1423,10 @@ function R:tick(dt)
     else self.combatAlpha=1 end
     if self.localArrival and self.clock>self.localArrival.start+self.localArrival.span then self.localArrival=nil end
     air(s,dt)
+    if V.Depth then V.Depth.update(self,s,dt) end
     -- Frost and other screen effects always use their own centre mask.
-    self.openCentre=V.db.classicCentre==false
+    if self.spatial then self.openCentre=not V.db.spatialCentre
+    else self.openCentre=V.db.classicCentre==false end
     if self.openCentre then self.crossing=nil end
     particles(s,dt)
     V.effects:tick(self,s,dt)

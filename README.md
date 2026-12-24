@@ -43,7 +43,20 @@ Veil draws click-through effects over the game. It leaves the game’s own weath
 
 ## Manual installation
 
-Download **VeilOfAzeroth-1.11.5.zip** from [Releases](https://github.com/Zorewin/VeilOfAzeroth/releases). Exit the game and extract the ZIP into the Forever client's `Interface/AddOns` directory. Check for `Interface/AddOns/VeilOfAzeroth/VeilOfAzeroth.toc`. If you updated while playing, use `/reload` to load the new version.
+Download **VeilOfAzeroth-1.12.0.zip** from [Releases](https://github.com/Zorewin/VeilOfAzeroth/releases). Exit the game and extract the ZIP into the Forever client's `Interface/AddOns` directory. Check for `Interface/AddOns/VeilOfAzeroth/VeilOfAzeroth.toc`. If you updated while playing, use `/reload` to load the new version.
+
+## Camera and depth
+
+Veil starts in **Classic**. Type `/veil motion` out of combat and look for **Camera & depth** on the right. Try **Spatial** at 25% and **3 Far** on a forest path. Turn slowly, then toggle Far to compare. Each switch works independently.
+
+| Switch | What changes |
+| --- | --- |
+| Spatial | Particles follow your turns outdoors. Auto prefers a detected controller. Right stick responds to the camera stick alone. Character follows your facing direction and can’t track a free mouse orbit. |
+| 2 Near | A single leaf, flake or other particle passes close by, with a pause between passes. |
+| 3 Far | Smaller particles drift more slowly in the distance. |
+| Strafe | Sidesteps and backing up change the direction of travel. Veil uses Classic travel when the game can’t provide position or facing. |
+
+**Depth strength** adjusts Near and Far together. At zero it switches both off. The layers share your existing particle limit. For smoother turns in heavy weather, try **Normal** or turn off Spatial. Click **Classic** or type `/veil depth classic` to switch off all four options while keeping your slider values.
 
 ## A few places to try
 
@@ -61,7 +74,7 @@ Download **VeilOfAzeroth-1.11.5.zip** from [Releases](https://github.com/Zorewin
 
 ## Tuning the view
 
-**Particles** controls size, density, glow and the clear area around your character. **Motion** adjusts how the particles respond to movement. Switch **Centre protection** off here to let particles cross your character. Switch it back on to use your saved **Clear centre** width. Try **Compare 6s** to see how much Veil adds. **Save mix** and **Recall** keep a favourite mix handy while you experiment.
+**Particles** controls size, density, glow and the clear area around your character. **Motion** adjusts how the particles respond to movement. **Standard centre** and **Spatial centre** let you choose when particles can cross your character. Both use the same **Clear centre** width. Spatial starts with the centre open. Try **Compare 6s** to see how much Veil adds. **Save mix** and **Recall** keep a favourite mix handy while you experiment.
 
 If you prefer the forest without the brighter lights, try `/veil fireflies 0`. Restore the default with `/veil fireflies 50`. To hide the minimap button, use `/veil minimap off`. Settings remain available through `/veil`.
 

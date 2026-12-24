@@ -1,3 +1,22 @@
+# Veil of Azeroth 1.12.0
+
+## Optional depth and camera motion
+
+Classic is still the default. If you like how Veil moves today, you can keep playing with your current settings.
+
+Open `/veil motion` out of combat to try four optional effects. Mix them in any combination.
+
+- **Spatial** makes particles sweep past as you turn. Choose Auto, Right stick or Character. Character follows the direction you face and can’t track a free mouse orbit.
+- **2 Near** lets an occasional leaf or snowflake pass close by, one at a time.
+- **3 Far** adds smaller, slower particles behind the main layer.
+- **Strafe** changes how particles drift when you sidestep or walk backwards. Veil falls back to Classic travel where position or facing is unavailable.
+
+The new Motion panel keeps the controls visible together. Standard and Spatial have separate centre protection switches and share the Clear centre slider.
+
+Try Spatial at 25% with 3 Far on a forest path. If turns feel heavy in a storm, try the Normal particle limit or switch off Spatial. Click **Classic** to turn off all four effects and keep your slider settings.
+
+Thanks to the players who shared ideas for camera turns, strafing and backpedalling.
+
 # Veil of Azeroth 1.11.5
 
 ## Dwarven tunnels and minimap support
