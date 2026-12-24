@@ -419,7 +419,7 @@ local function glints(s,dt)
                 g.x=g.x+dt*((g.vx+R.yaw*s.motion*g.depth)*R.h/R.w+(g.x-.5)*push)
                 g.y=g.y+dt*((g.y-.5)*push-g.fall*(.35+1.3*u)*s.fall)
                 local edge=min(g.x,1-g.x,g.y,1-g.y)
-                local a=g.shine*smooth(u*6)*smooth((1-u)*1.25)*smooth(edge*26)*R:visibility(s,g.x,g.y)
+                local a=g.shine*smooth(u*6)*smooth((1-u)*1.25)*smooth(edge*26)*(R.openCentre and 1 or R:visibility(s,g.x,g.y))
                 if edge<=0 then g.active=false;hide(g)
                 elseif a<.007 then hide(g)
                 else
@@ -960,7 +960,7 @@ local function drift(p,s,dt)
         local sway=x-p.origin
         x=p.origin+sway/(1+abs(sway)/.055)
     end
-    local opening=R:visibility(s,x,y,p,scale)
+    local opening=R.openCentre and 1 or R:visibility(s,x,y,p,scale)
     local edgeX,edgeY=min(x,1-x),min(y,1-y)
     local edge
     if p.through then
@@ -1176,6 +1176,10 @@ local function handover(pool,limit,seconds)
             n=n+1
             p.exitTime=seconds*between(.56,1.26);p.retire=p.exitTime
             p.depart=previous
+        elseif p.active and seconds<1 and p.retire>1.2 then
+            -- A pass name often changes immediately before the portal.
+            -- Shorten that earlier fade without jumping back to full alpha.
+            p.exitTime=p.exitTime*1.2/p.retire;p.retire=1.2
         end
         p.waitUntil=nil
     end
@@ -1256,10 +1260,11 @@ function R:set(s)
     end
     -- Ratchet, the Merchant Coast and open water all use the coast key.
     local groveChanged=old and old.grove~=s.grove
-    local changed=old and (groveChanged or roomChanged or s.key~=old.key or s.map~=old.map or s.covered~=old.covered or s.region~=old.region)
+    local sameTunnel=old and s.key=="tunnel" and old.key=="tunnel"
+    local changed=old and not sameTunnel and (groveChanged or roomChanged or s.key~=old.key or s.map~=old.map or s.covered~=old.covered or s.region~=old.region)
     local cross=changed and not (s.demo or old.demo or s.still or old.still or s.flight or old.flight
         or s.key=="under" or old.key=="under" or s.key=="surface" or old.key=="surface")
-    local duration=cross and (s.covered~=old.covered and 3.65 or 2.85)
+    local duration=cross and (s.key=="tunnel" and .95 or s.covered~=old.covered and 3.65 or 2.85)
     if changed then
         self.nextWave,self.flow,self.ventEnd=nil,nil,nil
         self.whirl,self.nextWhirl=nil,nil
@@ -1276,7 +1281,7 @@ function R:set(s)
         end
     end
     local sameDungeon=old and s.dungeon and old.dungeon and s.region==old.region
-    local landscape=old and (groveChanged or s.base~=old.base or s.covered~=old.covered or (s.map~=old.map and not s.flight and not sameDungeon)
+    local landscape=old and not sameTunnel and (groveChanged or s.base~=old.base or s.covered~=old.covered or (s.map~=old.map and not s.flight and not sameDungeon)
         or (s.dungeon or old.dungeon) and (not sameDungeon or s.profile~=old.profile or (s.accent==nil)~=(old.accent==nil)))
     if duration and landscape then
         self.arrival={start=self.clock,span=duration*.79}
@@ -1308,7 +1313,7 @@ function R:clear()
     for _,g in ipairs(self.glints) do g.active=false;hide(g) end
     self.nextWave,self.flow,self.ventEnd=nil,nil,nil
     V.effects:clear()
-    self.crossing,self.nextPass=nil,nil
+    self.crossing,self.nextPass,self.openCentre=nil,nil,nil
     self.whirl,self.nextWhirl=nil,nil
     self.pocket=nil;self.hatchEnd=nil
     self.arrival,self.localArrival=nil,nil
@@ -1341,6 +1346,9 @@ function R:tick(dt)
     else self.combatAlpha=1 end
     if self.localArrival and self.clock>self.localArrival.start+self.localArrival.span then self.localArrival=nil end
     air(s,dt)
+    -- Frost and other screen effects always use their own centre mask.
+    self.openCentre=V.db.classicCentre==false
+    if self.openCentre then self.crossing=nil end
     particles(s,dt)
     V.effects:tick(self,s,dt)
 end

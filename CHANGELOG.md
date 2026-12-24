@@ -1,3 +1,16 @@
+# Veil of Azeroth 1.11.5
+
+## Dwarven tunnels and minimap support
+
+Thanks to everyone who reported leaves in the tunnels and shared feedback about minimap drawers.
+
+- **Dwarven tunnels.** Leaves and weather now fade quickly as you enter North Gate Pass, South Gate Pass or the tunnels of Dun Algaz. Stone dust and tiny mineral glints drift through the passages. Outdoor effects return in the open stretches between them.
+- **Minimap drawers.** Veil now supports collectors such as Leatrix Plus when LibDataBroker and LibDBIcon are available. The golden leaf stays where your drawer puts it after combat. Veil still works on its own.
+- **Centre protection.** Turn this off under Motion to let particles and firefly sparks drift across your character. Turn it back on to restore your saved Clear centre setting. Frost and other screen effects keep their protection.
+- **Mount Hyjal.** The Summit of Eternity now uses the pine forest mix on foot and in flight. Snow still appears when the game reports snowfall.
+
+Try `/veil test tunnel` to preview the new effect. Adjust Cave detail under Climate, then use `/veil stop` to return to your surroundings.
+
 # Veil of Azeroth 1.11.3
 
 ## Campfire rework

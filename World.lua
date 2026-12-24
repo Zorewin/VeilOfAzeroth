@@ -81,16 +81,61 @@ function V.weather()
     if ok then return k,n end
     return "unknown",0
 end
+-- Gate names cover both rock tunnels and stretches of open road. Convert
+-- the three zone maps to a shared grid in yards east/south of the origin,
+-- so a change of map halfway through a passage doesn't open it to the sky.
+-- Each row gives the top left corner, width and height in Classic yards.
+local roadMaps={
+    [1426]={-1802.08,3877.08,4925,3283.33},
+    [1432]={1993.75,4487.50,2758.33,1839.58},
+    [1437]={389.58,2147.92,4135.42,2756.25},
+}
+local passages={
+    -- Approximate portal pairs. Keep the two outposts and the bends
+    -- guarded by the Dragonmaw in the open, even when the name persists.
+    {2353,4897,2504,4815}, -- North Gate
+    {2243,5635,2348,5561}, -- South Gate, west of the outpost
+    {2445,5561,2535,5643}, -- South Gate, east of the outpost
+    {2612,4087,2426,4093}, -- Dun Algaz, from the Wetlands towards the loch
+    {2463,4119,2464,4313},
+    {2480,4423,2675,4451},
+    {2690,4483,2699,4682},
+}
+local function passageAt(map,bounds)
+    local pos=public(C_Map.GetPlayerMapPosition(map,"player"))
+    if not pos then return end
+    local x,y=public(pos.x),public(pos.y)
+    if type(x)~="number" or type(y)~="number" or not (x>=0 and x<=1 and y>=0 and y<=1) then return end
+    x,y=bounds[1]+bounds[3]*x,bounds[2]+bounds[4]*y
+    for _,p in ipairs(passages) do
+        local dx,dy=p[3]-p[1],p[4]-p[2]
+        local u,v=x-p[1],y-p[2]
+        local t=(u*dx+v*dy)/(dx*dx+dy*dy)
+        if t>=0 and t<=1 and (u-t*dx)^2+(v-t*dy)^2<=18*18 then return true end
+    end
+    return false
+end
+local passIds={[805]=true,[807]=true,[838]=true,[839]=true,[145]=true,[836]=true,[837]=true}
+local function passName(row)
+    return row and (passIds[row[1]] or row[2]=="Dun Algaz Gate")
+end
 function V.world()
     local _,kind,_,_,_,_,_,id=GetInstanceInfo()
     local h,m=GetGameTime()
     local sky,power=V.weather()
-    return {map=read(C_Map and C_Map.GetBestMapForUnit,"player"),instance=public(id),
+    local s={map=read(C_Map and C_Map.GetBestMapForUnit,"player"),instance=public(id),
         kind=public(kind),zone=read(GetRealZoneText) or "",sub=read(GetSubZoneText) or "",
         mini=read(GetMinimapZoneText) or "",indoors=read(IsIndoors),swim=read(IsSwimming),
         dive=read(IsSubmerged),taxi=read(UnitOnTaxi,"player") or read(IsFlying),mounted=read(IsMounted),
         pvp=read((C_PvP and C_PvP.GetZonePVPInfo) or GetZonePVPInfo)=="arena",
         hour=(public(h) or 12)+(public(m) or 0)/60,sky=sky,power=power}
+    -- Only sample live ground travel on these maps at the ordinary zone
+    -- poll. Never look up the player's position while resolving previews.
+    if roadMaps[s.map] and s.kind=="none" and not (s.taxi or s.swim or s.dive or s.pvp)
+        and C_Map.GetPlayerMapPosition then
+        s.passage=read(passageAt,s.map,roadMaps[s.map])
+    end
+    return s
 end
 local function infer(n)
     if n:find("great forge") or n:find("molten core") then return "forge" end
@@ -221,9 +266,15 @@ function V.resolve(s,db)
     local custom=mark and (db.overrides[mark] or db.overrides[oldMark])
     if not V.profiles[custom] then custom=nil end
     local covered=s.indoors or interior(key,entry and norm(entry[2]) or sub) or map==1455 or map==1458
+    local gate=roadMaps[map] and not (s.taxi or s.swim or s.dive)
+        and (passName(entry) or passName(entries[mini]))
+    local tunnel
     if custom then
         key=custom
         covered=interior(key,sub) or key=="crypt" or key=="forge" or s.indoors
+    elseif s.passage or (gate and (s.indoors or key=="cave")) then
+        key,covered="tunnel",true
+        tunnel=s.passage and "Mapped passage" or "Indoor passage"
     elseif s.indoors and not s.taxi and roofSites[map] and entry and roofSites[map][norm(entry[2])] then
         key=roofSites[map][norm(entry[2])]
     elseif s.indoors and not ((map==1455 or map==1458) and entry) and not interior(key,entry and norm(entry[2]) or sub) and key~="forge" and key~="crypt"
@@ -247,7 +298,7 @@ function V.resolve(s,db)
     if s.mounted and not s.taxi then rate=rate*.78 end
     return {map=map,region=map,entry=entry,key=key or (z and z[3]) or "neutral",waterfall=not custom and entry and entry[1]==1765,
         place=mark and place or (s.zone~="" and s.zone or (z and z[2]) or "Open world"),
-        terrain=terrain,covered=not not covered,rate=rate,mark=mark,oldMark=oldMark,custom=custom}
+        terrain=terrain,covered=not not covered,rate=rate,mark=mark,oldMark=oldMark,custom=custom,tunnel=tunnel}
 end
 function V.previewLocation(i,loc)
     local x=V.samples[i]

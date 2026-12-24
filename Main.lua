@@ -199,6 +199,7 @@ local function report()
     say(V.status.."  •  "..(V.location and V.location.place or s.zone).."  •  Map "..tostring(s.map or "?"))
     local scene=R.scene
     say("Client weather  "..s.sky.." "..math.floor(s.power*100+.5).."%  •  "..(s.indoors and "Indoors" or "Outside"))
+    if V.location and V.location.tunnel and not V.preview then say(V.location.tunnel.."  •  Sheltered") end
     if scene then
         local sky=scene.sky
         if sky=="ash" then
@@ -217,6 +218,7 @@ local function report()
         elseif scene.site then say("Underneath  "..(V.regional[scene.map] and V.zones[scene.map][3]==scene.base and V.regional[scene.map][1] or V.profiles[scene.base][1]).."  /  Local details "..db.localfx.."%") end
         say(V.effects:describe());say(V.transitions:describe())
         say(R:speedLabel().."  •  Speed response "..db.speed.."%  •  Turn and zoom "..db.motion.."%")
+        say("Centre protection "..(db.classicCentre and "on" or "off"))
         if R.visible>0 then say("In view  "..R:describe()) end
     end
     if V.atmo then say("Atmosphere is loaded. Its effects can overlap Veil.") end
@@ -230,6 +232,13 @@ function V.command(input)
     if cmd=="" then V.togglePanel();return end
     if cmd=="on" or cmd=="off" or cmd=="panic" then V.adjust("enabled",cmd=="on");return end
     if cmd=="status" then report();return end
+    if cmd=="classiccentre" or cmd=="classiccenter" then
+        if arg=="" then V.adjust("classicCentre",not db.classicCentre)
+        elseif arg=="on" or arg=="off" then V.adjust("classicCentre",arg=="on")
+        else say("Try /veil classiccentre on or /veil classiccentre off.");return end
+        say("Centre protection "..(db.classicCentre and "on." or "off."))
+        return
+    end
     if cmd=="minimap" then
         if arg=="" then V.adjust("minimap",not db.minimap)
         elseif arg=="on" or arg=="off" then V.adjust("minimap",arg=="on")
@@ -326,7 +335,7 @@ F:SetScript("OnEvent",function(_,event,name)
         V.syncMinimap()
         V.atmo=V.read((C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded,"ATMOSPHERE")
         if not announced and db.enabled then
-            say("1.11.3  •  /veil opens settings."..(V.atmo and " Atmosphere is also loaded." or ""))
+            say("1.11.5  •  /veil opens settings."..(V.atmo and " Atmosphere is also loaded." or ""))
             announced=true
         end
     elseif event=="PLAYER_REGEN_ENABLED" then V.syncMinimap()

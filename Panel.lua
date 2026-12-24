@@ -48,11 +48,18 @@ local function crest(parent,x,size,icon)
 end
 -- The launcher stays available while effects are off. Only track the
 -- cursor during an active drag and store its angle independently of mixes.
-local pin
-local function anchorPin(b)
+local pin,iconState,applied
+local function pinAngle()
+    local state=V.db.minimapIcon
+    local degrees=type(state)=="table" and tonumber(state.minimapPos)
+    if degrees and degrees>=0 and degrees<=360 then return math.rad(degrees) end
     local angle=tonumber(V.db.minimapAngle)
     if not angle or not (angle>=-math.pi and angle<=math.pi) then angle=-.78 end
-    local x,y=math.cos(angle),math.sin(angle)
+    return angle
+end
+local function anchorPin(b)
+    local a=pinAngle()
+    local x,y=math.cos(a),math.sin(a)
     if V.read(GetMinimapShape)=="SQUARE" then
         local side=math.max(math.abs(x),math.abs(y))
         x,y=x/side,y/side
@@ -61,8 +68,13 @@ local function anchorPin(b)
     b:SetPoint("CENTER",Minimap,"CENTER",x*(Minimap:GetWidth()/2+3),y*(Minimap:GetHeight()/2+3))
 end
 local function stopDrag(b)b:SetScript("OnUpdate",nil)end
+local function onRim(b)
+    if b:GetParent()~=Minimap then return false end
+    local _,relative=b:GetPoint(1)
+    return relative==Minimap
+end
 local function dragPin(b)
-    if InCombatLockdown() then stopDrag(b);return end
+    if InCombatLockdown() or not onRim(b) then stopDrag(b);return end
     local cx,cy=Minimap:GetCenter()
     if not cx or not cy then return end
     local x,y=GetCursorPosition()
@@ -70,13 +82,51 @@ local function dragPin(b)
     x,y=x/scale-cx,y/scale-cy
     if x*x+y*y<1 then return end
     V.db.minimapAngle=math.atan2(y,x)
+    V.db.minimapIcon=nil
     anchorPin(b)
+end
+local function launch(_,key)
+    V.command(key=="RightButton" and "dashboard" or "")
+end
+local function pinTip(tip)
+    tip:SetText("Veil of Azeroth")
+    tip:AddLine("Left-click for settings. Right-click for the dashboard.",1,1,1)
+    tip:AddLine("Drag to move around the minimap.",unpack(gold))
+end
+-- Both libraries are optional. Register once after the login addons have
+-- loaded, so collectors can take ownership in their IconCreated callback.
+local function brokerPin()
+    local broker=LibStub("LibDataBroker-1.1",true)
+    local icons=LibStub("LibDBIcon-1.0",true)
+    local name="VeilOfAzeroth"
+    if not broker or not icons or not icons.GetMinimapButton or not icons.Register
+        or (icons.IsRegistered and icons:IsRegistered(name)) then return end
+    local obj=broker:NewDataObject(name,{type="launcher",label="Veil of Azeroth",
+        icon="Interface\\AddOns\\VeilOfAzeroth\\Art\\Veil.tga",OnClick=launch,OnTooltipShow=pinTip})
+    if not obj then return end
+    local state={minimapPos=math.deg(pinAngle())%360,hide=false}
+    icons:Register(name,obj,state)
+    local b=icons:GetMinimapButton(name)
+    if b then V.db.minimapIcon=state;iconState=state end
+    return b
 end
 function V.syncMinimap()
     if not Minimap or not V.db or InCombatLockdown() then return end
-    if not V.db.minimap then
+    -- Only apply real visibility changes. A combat exit or loading screen
+    -- must never pull a button out of a drawer or force a hidden icon open.
+    local wanted=V.db.minimap
+    if wanted==applied then return end
+    if not wanted then
+        if iconState then iconState.hide=true end
         if pin then pin:Hide() end
+        applied=false
         return
+    end
+    if pin then
+        if iconState then iconState.hide=false end
+        pin:Show()
+    elseif LibStub then
+        pin=V.read(brokerPin)
     end
     if not pin then
         pin=CreateFrame("Button","VeilOfAzerothMinimapButton",Minimap)
@@ -84,28 +134,24 @@ function V.syncMinimap()
         crest(pin,0,31)
         pin:RegisterForClicks("LeftButtonUp","RightButtonUp")
         pin:RegisterForDrag("LeftButton")
-        pin:SetScript("OnClick",function(_,key)
-            V.command(key=="RightButton" and "dashboard" or "")
-        end)
+        pin:SetScript("OnClick",launch)
         pin:SetScript("OnEnter",function(self)
             GameTooltip:SetOwner(self,"ANCHOR_LEFT")
-            GameTooltip:SetText("Veil of Azeroth")
-            GameTooltip:AddLine("Left-click for settings. Right-click for the dashboard.",1,1,1)
-            GameTooltip:AddLine("Drag to move around the minimap.",unpack(gold))
+            pinTip(GameTooltip)
             GameTooltip:Show()
         end)
         pin:SetScript("OnLeave",function()GameTooltip:Hide()end)
         pin:SetScript("OnDragStart",function(self)
-            if not InCombatLockdown() then
+            if not InCombatLockdown() and onRim(self) then
                 GameTooltip:Hide()
                 self:SetScript("OnUpdate",dragPin)
             end
         end)
         pin:SetScript("OnDragStop",stopDrag)
         pin:SetScript("OnHide",stopDrag)
+        anchorPin(pin)
     end
-    anchorPin(pin)
-    pin:Show()
+    applied=true
 end
 local function text(f,x,y,w,h,s,col,font,align)
     local t=f:CreateFontString(nil,"OVERLAY",font or "GameFontHighlight")
@@ -338,7 +384,7 @@ local function build()
     local head=plate(panel,15,12,540,48)
     crest(head,2,51)
     text(head,61,6,205,36,"Veil of Azeroth",gold,"GameFontNormalLarge")
-    text(head,263,7,111,34,"Forever   1.11.3",dim,"GameFontHighlightSmall","RIGHT")
+    text(head,263,7,111,34,"Forever   1.11.5",dim,"GameFontHighlightSmall","RIGHT")
     enable=button(head,386,8,109,"",function()V.command(V.db.enabled and "off" or "on")end,32)
     local close=CreateFrame("Button",nil,head,"UIPanelCloseButton")
     close:SetPoint("RIGHT",head,"RIGHT",-5,0);close:SetScript("OnClick",function()panel:Hide()end)
@@ -372,7 +418,7 @@ local function build()
     meter(look,199,"foliage","Leaves & seeds","Change the share of leaves, seeds and petals where they occur.")
     meter(look,229,"lights","Living lights","Change the share of fireflies, spores and wisps in their habitats.")
     meter(look,259,"fireflies","Firefly glow","Brighten fireflies and their sparks. Zero hides them while keeping wisps and spores.")
-    meter(look,289,"centre","Clear centre","Higher values keep more space around you. At 100% nothing crosses the central oval.")
+    meter(look,289,"centre","Clear centre","Set the protected width for screen effects and particles. Toggle particle protection under Motion.")
     text(look,18,320,151,28,"Particle limit",gold,"GameFontNormal")
     local function limitButton(x,key,hint)
         local b=button(look,x,320,113,cap(key),function()V.adjust("limit",key)end,28)
@@ -393,7 +439,13 @@ local function build()
     meter(motion,224,"speed","Speed response","Nearby particles pass faster as you move. Zero keeps wind, turns and zoom.")
     meter(motion,255,"airflow","Flight wind","Wind trails and small wisps in flight. Cloud crossings have a separate slider.")
     meter(motion,286,"flightfx","Flight scenery","Local particles and precipitation during flights. Set to zero to keep only flight wind, feathers and cloud crossings.")
-    choices.travel=text(motion,18,316,505,30,"",gold,"GameFontHighlightSmall")
+    choices.travel=text(motion,18,319,286,29,"",gold,"GameFontHighlightSmall")
+    choices.classicCentre=button(motion,312,319,211,"",function()V.adjust("classicCentre",not V.db.classicCentre)end)
+    choices.classicCentre:SetScript("OnEnter",function()
+        V.tip="Off lets particles pass over your character. Frost and other screen effects stay protected."
+        V.paint()
+    end)
+    choices.classicCentre:SetScript("OnLeave",function()V.tip=nil;V.paint()end)
     local frost=panes.Frost
     meter(frost,9,"frost","Ice opacity","Master opacity. Zero clears all screen frost and leaves airborne snow alone.")
     meter(frost,42,"crystals","Crystal density","More grains along new branches. Zero leaves just the fine lines.")
@@ -494,6 +546,8 @@ function V.paint()
     for mode,b in pairs(limits) do mark(b,mode==db.limit) end
     set(choices.mix,cap(current).." mix")
     set(choices.travel,"Current speed    "..V.render:speedLabel())
+    set(choices.classicCentre,db.classicCentre and "Centre protection on" or "Centre protection off")
+    mark(choices.classicCentre,db.classicCentre)
     local effects=V.transitions
     set(choices.effects,effects.active and effects:describe() or V.effects:describe())
     set(choices.activity,effects:describe())

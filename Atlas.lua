@@ -264,6 +264,7 @@ interior("barrow","Barrow roots","dust spirit seed mote wisp draft dust twig sha
 interior("shadow","Shadow chamber","incense mote shard dust wisp spirit ember draft",true)
 interior("vision","Spirit pools","mistbank wisp mote spirit seep draft shard",true)
 interior("sandcave","Timeworn rock","dust grit mica mote quartz shard draft sundust rune",true)
+interior("tunnel","Dwarven tunnel","dust draft mote dust mica draft flint dust mote shale dust draft",true)
 interior("vault","Buried relics","dust mote flint mica rune mote sundust")
 interior("study","Archive dust","dust mote vellum sundust dust vellum")
 interior("arsenal","Arsenal dust","mote ore dust flint splinter grit")

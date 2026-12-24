@@ -1085,7 +1085,7 @@ V.areas={
  },
  [2482]={
   {16848,"Elderwild","glade"},
-  {16849,"Summit of Eternity","snow"},
+  {16849,"Summit of Eternity","pine"},
   {16853,"Tainted Foothills","corrupt"},
   {16866,"Dae'gun","ridge"},
   {16867,"Shrine of Aviana","aerie"},

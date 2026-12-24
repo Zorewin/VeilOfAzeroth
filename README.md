@@ -26,12 +26,12 @@ Veil still uses small pieces of artwork. What changes is how they move together.
 - **Changes with time and weather.** Fireflies leave little sparks after dark. When the game reports heavier rain, snow or sandstorms, Veil picks up the pace.
 - **A sense of movement.** Running, riding and turning change the drift. Fly over snowy country and you’ll still see snow on the way through.
 - **Little moments along the way.** Bubbles rise underwater. Water runs off when you surface. Small flames appear when you approach a campfire and more sparks rise as you settle in. Sleeping bags have their own effect when the game reports them.
-- **Caves and dungeons.** Watch for loose rock, drifting spores, old timber and traces of magic. Dungeons are on by default. Raids are off.
+- **Caves and dungeons.** On the roads between Dun Morogh, Loch Modan and the Wetlands, stone dust and mineral glints drift through the tunnels. In dungeons, watch for loose rock, drifting spores, old timber and traces of magic. Dungeons are on by default. Raids are off.
 
 ## Getting started
 
 1. Install **Veil of Azeroth** for **WoW Forever** and start the game. It works on its own. If you also run Atmosphere, you may see both addons’ effects at once.
-2. Click the **golden leaf** on the minimap or type `/veil` out of combat. Drag the button around the rim to move it. Click **Minimap on** beside Defaults to hide it. Type `/veil minimap on` to bring it back.
+2. Click the **golden leaf** on the minimap or type `/veil` out of combat. Drag the button around the rim to move it. If you use a minimap drawer, look for the leaf there too. Click **Minimap on** beside Defaults to hide it. Type `/veil minimap on` to bring it back.
 3. Right-click the leaf for the **Dashboard**. Try an effect in the preview, play it full-screen or untick it to turn it off.
 4. Start with **Wild** or try **Natural** or **Whisper** for a quieter mix. The particle limit starts at **Normal**. Choose **Light** or **Heavy** independently of the preset. The **Zones** tab lets you fine-tune individual places.
 
@@ -43,12 +43,13 @@ Veil draws click-through effects over the game. It leaves the game’s own weath
 
 ## Manual installation
 
-Download **VeilOfAzeroth-1.11.3.zip** from [Releases](https://github.com/Zorewin/VeilOfAzeroth/releases). Exit the game and extract the ZIP into the Forever client's `Interface/AddOns` directory. Check for `Interface/AddOns/VeilOfAzeroth/VeilOfAzeroth.toc`. If you updated from 1.11.2 while playing, use `/reload` to load the campfire changes.
+Download **VeilOfAzeroth-1.11.5.zip** from [Releases](https://github.com/Zorewin/VeilOfAzeroth/releases). Exit the game and extract the ZIP into the Forever client's `Interface/AddOns` directory. Check for `Interface/AddOns/VeilOfAzeroth/VeilOfAzeroth.toc`. If you updated while playing, use `/reload` to load the new version.
 
 ## A few places to try
 
 | Command | What to look for |
 | --- | --- |
+| `/veil test tunnel` | Dust and glints of mica drift through a dwarven passage. |
 | `/veil test hyjalnight` | Fireflies leave short trails between the trees. |
 | `/veil test mourning` | The forest gives way to bare twigs and faint spirits. |
 | `/veil test plume` | Jungle leaves carry on drifting while embers rise. |
@@ -60,7 +61,7 @@ Download **VeilOfAzeroth-1.11.3.zip** from [Releases](https://github.com/Zorewin
 
 ## Tuning the view
 
-**Particles** controls size, density, glow and the clear area around your character. **Motion** adjusts how the particles respond to movement. Try **Compare 6s** to see how much Veil adds. **Save mix** and **Recall** keep a favourite mix handy while you experiment.
+**Particles** controls size, density, glow and the clear area around your character. **Motion** adjusts how the particles respond to movement. Switch **Centre protection** off here to let particles cross your character. Switch it back on to use your saved **Clear centre** width. Try **Compare 6s** to see how much Veil adds. **Save mix** and **Recall** keep a favourite mix handy while you experiment.
 
 If you prefer the forest without the brighter lights, try `/veil fireflies 0`. Restore the default with `/veil fireflies 50`. To hide the minimap button, use `/veil minimap off`. Settings remain available through `/veil`.
 

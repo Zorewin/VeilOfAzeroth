@@ -107,6 +107,7 @@ V.samples={
  {"dunflight",1426,"Dun Morogh flight","flight"},{"forestflight",1429,"Elwynn flight","flight"},
  {"coastflight",1439,"Coastal flight","flight"},{"magicflight",1450,"Moonglade flight","flight"},
  {"jungleflight",1449,"Jungle flight","flight"},{"ashflight",1427,"Ash flight","flight"},
+ {"tunnel",1432,"North Gate Pass","tunnel"},
 }
 V.sampleBy={}
 for i,x in ipairs(V.samples)do V.sampleBy[x[1]]=i end
@@ -192,7 +193,7 @@ V.particleLimits={
     normal={cap=128,localCap=24,ambient=1,  weather=1,  peak=0,  low=56},
     heavy ={cap=320,localCap=36,ambient=1.3,weather=1.4,peak=1.15,low=56}
 }
-V.defaults={automatic=true,enabled=true,time="auto",mist=false,instances=false,dungeons=true,soften=false,limit=V.defaultLimit,minimap=true}
+V.defaults={automatic=true,enabled=true,time="auto",mist=false,instances=false,dungeons=true,soften=false,limit=V.defaultLimit,minimap=true,classicCentre=true}
 V.habitats={"auto","forest","pine","grass","field","river","marsh","swamp","coast","sand","scrub","saltflat","grit","red","ash","cinder","fel","spore","snow","cave","yeti","mine","wet","fungus","lava","crypt","forge","hall","shelter","magic","jungle","autumn","glade","falls","springs","tar","hive","still"}
 -- Entries name real switches. The film and the live world use separate state.
 V.frostStyles={"icefern","icedust","icegust","icebeads","icepowder","icedeep"}

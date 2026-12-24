@@ -53,7 +53,7 @@ local function replay()
     local R,E,T=U.render,U.effects,U.transitions
     R:clear()
     -- No mutation of world exposure, presets, saved trims or the live RNG.
-    local db={disabled={},regions={},places={},time="day",mist=false,limit=V.db.limit}
+    local db={disabled={},regions={},places={},time="day",mist=false,limit=V.db.limit,classicCentre=V.db.classicCentre}
     for _,k in ipairs(V.controls) do
         db[k]=V.db[k]
         if db[k]==0 and (k==level(selected()) or k=="strength" or k=="density" or k=="localfx"
@@ -223,7 +223,7 @@ local function build()
     local head=plate(f,15,12,918,50)
     S.crest(head,2,49)
     text(head,61,6,365,37,"Veil of Azeroth    /    Dashboard",S.gold,"GameFontNormalLarge")
-    text(head,448,6,244,37,"Forever    1.11.3",S.dim,"GameFontHighlightSmall","RIGHT")
+    text(head,448,6,244,37,"Forever    1.11.5",S.dim,"GameFontHighlightSmall","RIGHT")
     button(head,708,9,154,"Back to settings",function()f:Hide();V.togglePanel()end,32)
     local close=CreateFrame("Button",nil,head,"UIPanelCloseButton")
     close:SetPoint("RIGHT",head,"RIGHT",-5,0);close:SetScript("OnClick",function()f:Hide()end)
