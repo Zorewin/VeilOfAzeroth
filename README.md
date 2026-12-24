@@ -6,6 +6,10 @@
 
 **Environmental particles for WoW Forever.** Watch fireflies light up the pines in Mount Hyjal, feel the wind pick up over Tanaris and see frost grow and thaw in Winterspring.
 
+## How does Veil work?
+
+Veil creates its effects through a transparent, click-through overlay rendered by WoW's interface. Each particle has its own movement, size, lifetime and behaviour. Optional depth layers and camera movement simulate a sense of three-dimensional space. The particles exist on your screen and cannot physically interact with terrain, buildings or other objects in the game world. Everything is created using the standard WoW addon API, leaving the game's original graphics, weather and files untouched.
+
 ## A note from Zorewin
 
 I’m Zorewin, a senior web developer and the author of RuneGrip. I like my addons to do one thing well. For Veil, that one thing is making the air around you feel like it belongs to the place you’re in.
