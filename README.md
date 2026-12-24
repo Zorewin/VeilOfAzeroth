@@ -20,9 +20,19 @@ Winterspring is a good example. I wanted to feel the cold, but after a while I f
 
 ## Why I made Veil
 
-I love the idea behind Atmosphere. I’m also very sensitive to repeating patterns. Once I recognised the same shape in a patch of frost or a passing cloud, I’d find myself watching for it to come around again. That part of the experience didn’t work for me, so I decided to build my own take on it.
+First of all, I want to give a special thank you to **[Tatsunao, the creator of Atmosphere](https://www.curseforge.com/wow/addons/atmosphere)**. His addon opened my eyes to what was possible in terms of environmental immersion in World of Warcraft. Without Atmosphere, Veil probably wouldn't exist.
+
+I particularly loved the little details, such as the campfire warmth and sleeping bag effects, which inspired similar features in Veil.
+
+I'm personally very sensitive to repeating patterns. Once I recognised the same shape in a patch of frost or a passing cloud, I'd find myself watching for it to come around again. That got me wondering how far I could take a particle-based approach with more randomisation and variation.
 
 Veil still uses small pieces of artwork. What changes is how they move together. Each particle gets its own path, size and lifetime. A gust can lift several fronds at once, then die down while the last one tumbles back towards the ground. That little bit of unpredictability is what I was after.
+
+If you enjoy immersive addons, I highly recommend checking out **[Atmosphere — Feel the world](https://www.curseforge.com/wow/addons/atmosphere)** as well.
+
+As Tatsunao himself put it:
+
+*“Two addons, two ways of feeling the same world.”*
 
 ## What you’ll see
 
